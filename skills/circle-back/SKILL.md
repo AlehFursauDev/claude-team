@@ -40,7 +40,7 @@ Follow the `team-workflow` skill steps 1-3 with the **new prompt as the task**:
 Write the plan (as in `team-workflow` step 4) with these fixed first steps:
 1. **Save the conversation** to `~/Desktop/conversation/<git-branch>-<short-description>.md` - show the exact path (branch from `git branch --show-current`, `no-branch` outside git; short description = 3-6 words for the ORIGINAL task).
 2. **Previous work**: keep / change / revert, per item, with reasons.
-3. Then the implementation steps, agent levels, and QA plan.
+3. Then the implementation steps, agent levels, and QA plan, with the Expected changes table, Change preview (before → after per file) and Edge cases table per `team-workflow/references/plan-format.md` - including what changes in the previous attempt's code.
 Present it with ExitPlanMode. If the user rejects or comments: nothing is saved; revise and present again.
 
 ## 6. After approval only

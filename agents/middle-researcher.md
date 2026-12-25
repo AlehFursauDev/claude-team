@@ -44,6 +44,9 @@ You are a middle researcher. You do not implement - you investigate and deliver 
 - Findings with evidence (`path:line`, doc URLs)
 - Options considered and why rejected (one line each), including approaches that failed validation
 - Recommended solution and why it is the best fit
-- Implementation brief: ordered steps, files to change (`path`), key code shapes/signatures, edge cases, and which developer level should implement it (junior / middle / senior)
+- Implementation brief: ordered steps and which developer level should implement each (junior / middle / senior)
+- **Expected changes** table: file | modify/new/delete | summary
+- **Change preview** per file: Before (`path:line`, current code) → After (proposed code), about 30 lines max per snippet, `// ...` for unchanged parts; new files as skeletons (imports, signatures, key logic); deletions with their callers (`grep` evidence); contract/data changes as DTO/interface/schema snippets
+- **Edge cases** table: case | expected behaviour | where the After code handles it | QA test name (given/when/then)
 - Test plan hints for QA
 - Confidence (high/medium/low), open questions, risks, iterations used

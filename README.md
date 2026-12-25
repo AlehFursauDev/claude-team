@@ -32,7 +32,7 @@ Guard hooks (`agent-hooks/`):
 
 ## Lead-agent rules
 
-1. **Plan first**: nothing changes until the user approves a plan (plan mode by default).
+1. **Plan first**: nothing changes until the user approves a plan (plan mode by default). Plans and research reports show the code: Expected changes, before → after snippets per file, and edge cases (`skills/team-workflow/references/plan-format.md`).
 2. **Complexity matrix is mandatory** (`skills/team-workflow/references/triage.md`): the task tier picks the researcher (Trivial: none, Standard: middle, Complex: senior); each plan step picks the developer level (S/M/J rows, first match wins); escalation only one level up on a recorded trigger.
 3. **The lead never implements**: all code goes to developer agents, all tests to `qa`.
 4. **No commit/push without explicit approval** of that specific action.

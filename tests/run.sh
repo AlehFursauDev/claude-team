@@ -86,5 +86,15 @@ EOF
   check "frontmatter $(basename "$f")" 0 "$ok"
 done
 
+# ---------- plan format: plans and research reports show the code ----------
+for f in agents/middle-researcher.md agents/senior-researcher.md; do
+  for s in "Expected changes" "Change preview" "Edge cases"; do
+    check "$f has $s" 0 "$(grep -q "$s" "$ROOT/$f"; echo $?)"
+  done
+done
+for f in skills/team-workflow/SKILL.md skills/circle-back/SKILL.md skills/validate-pr/SKILL.md; do
+  check "$f references plan-format" 0 "$(grep -q "plan-format" "$ROOT/$f"; echo $?)"
+done
+
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

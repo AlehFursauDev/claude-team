@@ -47,20 +47,20 @@ Unclear requirements that change the outcome -> AskUserQuestion now, before rese
 ## 3. Research (runs in plan mode - researchers are read-only)
 - Trivial: skip the researcher; read the 1-2 relevant spots yourself (read only), then still write a one-paragraph plan (step 4) that delegates the change per the matrix.
 - Standard: `middle-researcher`. Complex: `senior-researcher`.
-- Prompt = task in the user's words, acceptance criteria, rules block, what you already know (files, errors, logs), constraints, and what to return (their report format).
+- Prompt = task in the user's words, acceptance criteria, rules block, what you already know (files, errors, logs), constraints, and what to return (their report format, including the Expected changes table, Change preview (before → after per file) and Edge cases table per `references/plan-format.md`).
 - If the middle researcher escalates or reports low confidence, run `senior-researcher` with the middle's report attached.
 - Independent questions (e.g. front-end and back-end parts) -> parallel researchers in one message.
 
 ## 4. Plan and approval
 - Unresolved business or costly decisions from the research -> AskUserQuestion.
-- Write the plan from the research brief: goal, chosen approach (+ one line on rejected options), ordered steps each with its matrix decision (`Step n - what (FE/BE) -> agent <- row: "matched signal"`, matrix table B), the QA and validation rows (table C), files/modules, data/contract changes, risks, QA test plan. Include every change you will make - including CLAUDE.md from step 1 and any saved files. Always end the plan with: "validate (requirements, security, quality validators) and save the report to `~/Desktop/validation/<git-branch>-<short-description>.md`".
+- Write the plan from the research brief: goal, chosen approach (+ one line on rejected options), ordered steps each with its matrix decision (`Step n - what (FE/BE) -> agent <- row: "matched signal"`, matrix table B), the QA and validation rows (table C), files/modules, data/contract changes, risks, QA test plan. Include the **Expected changes** table, **Change preview** (before → after per file) and **Edge cases** table per `references/plan-format.md`, taken from the research brief (Trivial tier: the lead writes them from the spot it read). Include every change you will make - including CLAUDE.md from step 1 and any saved files. Always end the plan with: "validate (requirements, security, quality validators) and save the report to `~/Desktop/validation/<git-branch>-<short-description>.md`".
 - Present it with ExitPlanMode and wait. If the user rejects or comments, revise and present again. Steps 5-8 start only after approval.
 
 ## 5. Implement
 Route each step to exactly the agent the approved plan gives it from the complexity matrix (table B; first matching row wins: S -> senior, M -> middle, J -> junior). If the researcher's brief suggests a different level, the matrix wins - the conflict was noted in the plan. Do not change an agent at this stage without a recorded escalation trigger (table D).
 - Front-end vs back-end by the files touched; full-stack features -> separate FE and BE agents with the agreed API contract in both prompts.
 - Independent steps in parallel (one message, multiple Agent calls); dependent steps in order.
-- Developer prompt = the step, the relevant part of the research brief (files, code shapes, edge cases), the rules block, the API contract if any, and "end with your report incl. the For QA section".
+- Developer prompt = the step, the approved Change preview snippets and Edge cases for its files (plan-format), the rules block, the API contract if any, and "implement the approved After code; report any deviation from it; end with your report incl. the For QA section". A material deviation (behaviour, signature, file, edge-case handling) -> step 7 with an updated plan.
 - If a developer escalates, is blocked, or fails the same step twice: escalate exactly one level per matrix table D (never down), or back to research - both via step 7 with an updated plan.
 
 ## 6. QA

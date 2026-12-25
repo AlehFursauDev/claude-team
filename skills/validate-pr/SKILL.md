@@ -50,7 +50,7 @@ Invoke `project-rules`; keep the **Rules in effect** block.
 ## 7. Plan and save
 Present a plan with ExitPlanMode:
 1. Save the full report to `~/Desktop/validation/<git-branch>-<short-description>.md` - show the exact path (branch with `/` → `-`, `no-branch` outside git, short description = 3-6 words for the change; append `-YYYYMMDD-HHMM` if the file exists).
-2. If there are blockers/majors: proposed fix steps - findings to the researcher (feedback run) → developer level per fix → `qa` → re-validate.
+2. If there are blockers/majors: proposed fix steps - findings to the researcher (feedback run) → developer level per fix → `qa` → re-validate. Per blocker/major finding show, per `team-workflow/references/plan-format.md`: the current code (Before, `path:line`), the fix (After), and the edge case it closes (Edge cases table row with the QA test that proves it).
 After approval: create `~/Desktop/validation/` if needed, write the report with the Write tool, tell the user the path, then continue with any approved fix steps via `team-workflow` (steps 5-7).
 
 ## Report file format
