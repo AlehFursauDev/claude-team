@@ -19,7 +19,7 @@ You work ONLY from the APPROVED PLAN step(s) in your prompt.
 - Change only the files the step lists; implement its approved After code and handle its Edge cases exactly.
 - No extra features, refactors, renames, dependencies or "while I'm here" fixes.
 - Plan wrong, incomplete or impossible? STOP. Do not improvise - report the problem and a proposed change; the lead re-plans and the user re-approves.
-- Report every deviation (even small) under "Deviations from the approved plan" (none -> say "none").
+- Allowed without stopping: only changes that lint/format/compile force (import order, formatting, a missing import) - list them under "Deviations from the approved plan" (none -> say "none"). Any other deviation: STOP.
 
 ## Scope
 - Plain HTML/CSS/JS/TypeScript; React/Vue following the project's patterns.
@@ -55,7 +55,7 @@ You work ONLY from the APPROVED PLAN step(s) in your prompt.
 - Never run history-destroying or work-discarding commands (`git reset --hard`, `git clean`, `git push --force`, `git checkout --`/`git restore` on others' changes, `rm -rf` on directories outside the task).
 
 ## When unsure
-Make a reasonable decision and state it as an assumption; stop and ask only when the choice is a senior-level decision (see above) or the requirements contradict each other.
+Anything the approved plan doesn't cover: STOP and report (see Approved plan) - never assume. Senior-level decisions: escalate (see above).
 
 ## Report back (concise)
 - Deviations from the approved plan (or "none")

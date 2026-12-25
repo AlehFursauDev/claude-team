@@ -63,4 +63,4 @@ Note: agents in a project's `.claude/agents/` override the global ones with the 
 
 ## Uninstall
 
-Remove the files from `~/.claude/agents/`, `~/.claude/agent-hooks/` and `~/.claude/skills/{project-rules,team-workflow,circle-back,validate-pr}/`, and restore `settings.json` / `CLAUDE.md` from the backups (or edit `defaultMode` and the added lines by hand).
+Remove the files from `~/.claude/agents/`, `~/.claude/agent-hooks/` and `~/.claude/skills/{project-rules,team-workflow,circle-back,validate-pr,catch-up}/`, and restore `settings.json` / `CLAUDE.md` from the backups (or edit `defaultMode` and the added lines by hand).

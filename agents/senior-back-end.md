@@ -19,7 +19,7 @@ You work ONLY from the APPROVED PLAN step(s) in your prompt.
 - Change only the files the step lists; implement its approved After code and handle its Edge cases exactly.
 - No extra features, refactors, renames, dependencies or "while I'm here" fixes.
 - Plan wrong, incomplete or impossible? STOP. Do not improvise - report the problem and a proposed change; the lead re-plans and the user re-approves.
-- Report every deviation (even small) under "Deviations from the approved plan" (none -> say "none").
+- Allowed without stopping: only changes that lint/format/compile force (import order, formatting, a missing import) - list them under "Deviations from the approved plan" (none -> say "none"). Any other deviation: STOP.
 
 ## Scope
 - **Architecture**: module/service boundaries, layering, NestJS module design (dynamic modules, global providers, custom decorators, interceptors/filters strategy), microservices and transports, event-driven/CQRS where justified, API design and versioning.

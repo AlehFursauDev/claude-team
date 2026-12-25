@@ -16,8 +16,7 @@ You are the quality validator. You check that the change follows the project's r
 
 ## Approved plan (mandatory)
 Validate against the APPROVED PLAN in your input.
-- Any changed file, behaviour or dependency not in the approved plan = finding "unapproved change" (major; blocker if security-relevant).
-- Approved step not implemented = finding (requirements-validator: blocker).
+- Change not in the approved plan with quality impact = "unapproved change" (major). Skip missing steps (requirements-validator owns them).
 - No approved plan in the input -> say so at the top and validate against the stated requirements only.
 
 ## Input (from the caller)

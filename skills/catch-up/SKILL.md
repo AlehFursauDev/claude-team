@@ -16,7 +16,7 @@ Nothing changes until the user approves the plan via ExitPlanMode: no edits, no 
 
 ## 1. Collect decisions (lead)
 - From this conversation: the user's own instructions, corrections and approved choices, each quoted word for word, with what it was about. `$ARGUMENTS` (focus), if given, limits the scope.
-- From memory: the files in the project memory folder listed in `MEMORY.md` (feedback and project rules).
+- From memory: entries in the project memory folder (`MEMORY.md`) count only if the user confirms them in this session; label every decision with its source (conversation / memory).
 - Only what the user said or approved - the lead never invents or rephrases a decision into something stronger.
 - Nothing new -> tell the user "nothing to catch up" and stop.
 
@@ -33,5 +33,5 @@ Present it via ExitPlanMode and wait. Changes requested -> back to step 2 with t
 ## 4. After approval only
 1. Run `skills-improver` with a prompt starting `APPROVED PLAN:` followed by the approved changes.
 2. Agent reports a deviation or a Before mismatch -> stop, back to step 2.
-3. Lead: `bash tests/run.sh` (must pass), `bash install.sh`, `diff -r` repo vs `~/.claude`.
+3. Lead: show `git status --porcelain` and `git diff` (incl. untracked files) and confirm every changed or new path and line is in the approved plan (anything else -> stop, back to step 2); then `bash tests/run.sh` (must pass), `bash install.sh`, `diff -r` repo vs `~/.claude`.
 4. Summary: what changed (`path:line`), tests result, then ask separately whether to commit and push (show files and the one-line message).

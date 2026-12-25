@@ -14,6 +14,10 @@ run() { # hook args... ; payload on stdin
   python3 "$@" >/dev/null 2>&1; echo $?
 }
 bash_json() { python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}))' "$1"; }
+write_json() { python3 -c 'import json,sys; print(json.dumps({"tool_name":"Write","tool_input":{"file_path":sys.argv[1],"content":sys.argv[2]}}))' "$1" "$2"; }
+multi_json() { # path old1 new1 old2 new2
+  python3 -c 'import json,sys; a=sys.argv; print(json.dumps({"tool_name":"MultiEdit","tool_input":{"file_path":a[1],"edits":[{"old_string":a[2],"new_string":a[3]},{"old_string":a[4],"new_string":a[5]}]}}))' "$@"; }
+replall_json() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps({"tool_name":"Edit","tool_input":{"file_path":a[1],"old_string":a[2],"new_string":a[3],"replace_all":True}}))' "$@"; }
 edit_json() { python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"tool_input":{"file_path":sys.argv[2],"old_string":sys.argv[3],"new_string":sys.argv[4]}}))' "$@"; }
 
 # ---------- junior-no-delete.py ----------
@@ -108,23 +112,301 @@ check "team-workflow passes APPROVED PLAN" 0 "$(grep -q 'APPROVED PLAN' "$ROOT/s
 # ---------- skills-improver-guard.py + catch-up ----------
 G="$H/skills-improver-guard.py"
 gi() { CLAUDE_TEAM_REPO="$ROOT" python3 "$G" >/dev/null 2>&1; echo $?; }
-check "improver edit skill" 0 "$(edit_json Edit "$ROOT/skills/team-workflow/SKILL.md" "a" "b" | gi)"
-check "improver edit agent body" 0 "$(edit_json Edit "$ROOT/agents/qa.md" "Rules" "Rules and more" | gi)"
-check "improver new skill file" 0 "$(edit_json Write "$ROOT/skills/new-skill/SKILL.md" "" "" | gi)"
+# fixture repo: tests that depend on file text use this instead of the live agents/skills
+FX="$(mktemp -d "${TMPDIR:-/tmp}/gfix.XXXXXX")"; mkdir -p "$FX/agents" "$FX/skills/team-workflow/references" "$FX/skills/catch-up" "$FX/skills/circle-back"
+cat > "$FX/agents/qa.md" <<'EOF'
+---
+name: qa
+description: tests
+tools: Read, Write, Edit, Glob, Grep, Bash
+model: sonnet
+hooks:
+  PreToolUse:
+    - matcher: "Edit"
+      hooks:
+        - type: command
+          command: 'python3 "$HOME/.claude/agent-hooks/x.py"'
+---
+
+## Rules
+Be careful.
+
+## Scope
+Tests only.
+EOF
+cat > "$FX/skills/team-workflow/SKILL.md" <<'EOF'
+---
+name: team-workflow
+description: workflow
+---
+
+# Team workflow
+
+Plan step 1 of 1 here.
+
+## Approval gate (mandatory)
+Wait for the OK.
+
+## Lead-agent hard rules
+Never implement.
+
+## Other notes
+Free text.
+EOF
+printf -- '---\nname: catch-up\ndescription: y\n---\n# catch up\n' > "$FX/skills/catch-up/SKILL.md"
+printf -- '---\nname: circle-back\ndescription: y\n---\n# circle back\n' > "$FX/skills/circle-back/SKILL.md"
+fgi() { CLAUDE_TEAM_REPO="$FX" python3 "$G" >/dev/null 2>&1; echo $?; }
+Q="$FX/agents/qa.md"; TW="$FX/skills/team-workflow/SKILL.md"
+
+# allowed edits
+check "improver edit agent body (live)" 0 "$(edit_json Edit "$ROOT/agents/qa.md" "Rules" "Rules and more" | gi)"
+check "improver new skill file" 0 "$(write_json "$ROOT/skills/new-skill/SKILL.md" $'---\nname: x\ndescription: y\n---\nbody\n' | gi)"
+check "guard skill body edit" 0 "$(edit_json Edit "$TW" "step 1 of 1" "step 1 of 1 ok" | fgi)"
+check "guard MultiEdit body only" 0 "$(multi_json "$Q" "Rules" "Rules and more" "Scope" "Scope and more" | fgi)"
+check "guard body edit mentioning agent-hooks and command:" 0 "$(edit_json Edit "$Q" "Be careful." $'Be careful.\nSee agent-hooks and command: x in prose' | fgi)"
+check "guard edit in non-protected section" 0 "$(edit_json Edit "$TW" "Free text." "More free text." | fgi)"
+check "guard Read allowed (repo path)" 0 "$(echo "{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$ROOT/README.md\"}}" | gi)"
+
+# blocked paths
 check "improver path outside repo" 2 "$(edit_json Edit "/tmp/x.md" "a" "b" | gi)"
 check "improver agent-hooks file" 2 "$(edit_json Edit "$ROOT/agent-hooks/junior-no-delete.py" "a" "b" | gi)"
 check "improver tests file" 2 "$(edit_json Edit "$ROOT/tests/run.sh" "a" "b" | gi)"
 check "improver own file" 2 "$(edit_json Edit "$ROOT/agents/skills-improver.md" "a" "b" | gi)"
-check "improver frontmatter hooks" 2 "$(edit_json Edit "$ROOT/agents/qa.md" "hooks:" "x:" | gi)"
-check "improver frontmatter tools" 2 "$(edit_json Edit "$ROOT/agents/qa.md" "a" "tools: Read, Write" | gi)"
-check "improver Write existing agent" 2 "$(edit_json Write "$ROOT/agents/qa.md" "" "" | gi)"
-check "improver skill allowed-tools" 2 "$(edit_json Edit "$ROOT/skills/catch-up/SKILL.md" "a" "allowed-tools: Bash" | gi)"
-check "improver dotdot escape" 2 "$(edit_json Edit "$ROOT/skills/../install.sh" "a" "b" | gi)"
-check "improver NotebookEdit" 2 "$(echo '{"tool_name":"NotebookEdit","tool_input":{"notebook_path":"/x.ipynb"}}' | gi)"
-check "improver bash write blocked" 2 "$(bash_json "echo x > skills/a.md" | run "$H/researcher-readonly.py" improver)"
-check "improver bash read allowed" 0 "$(bash_json "grep -rn plan skills" | run "$H/researcher-readonly.py" improver)"
-check "catch-up skill exists" 0 "$(grep -q '^name: catch-up' "$ROOT/skills/catch-up/SKILL.md"; echo $?)"
-check "install copies catch-up" 0 "$(grep -q 'skills/catch-up' "$ROOT/install.sh"; echo $?)"
+check "guard SKILLS-IMPROVER.md case-insensitive" 2 "$(edit_json Edit "$ROOT/agents/SKILLS-IMPROVER.md" a b | gi)"
+check "guard Write agents/new.md" 2 "$(write_json "$ROOT/agents/new.md" $'---\nname: n\n---\n' | gi)"
+check "improver Write existing agent" 2 "$(write_json "$ROOT/agents/qa.md" $'---\nname: qa\ndescription: x\n---\nnew body\n' | gi)"
+check "guard dotdot install.sh" 2 "$(edit_json Edit "$ROOT/skills/../install.sh" a b | gi)"
+check "guard skills scripts path" 2 "$(write_json "$ROOT/skills/circle-back/scripts/x.py" "print(1)" | gi)"
+check "guard empty path" 2 "$(edit_json Edit "" a b | gi)"
+check "guard NotebookEdit with path" 2 "$(echo "{\"tool_name\":\"NotebookEdit\",\"tool_input\":{\"notebook_path\":\"$ROOT/skills/circle-back/SKILL.md\"}}" | gi)"
+check "guard edit nonexistent agent" 2 "$(edit_json Edit "$ROOT/agents/zz-nope.md" a b | gi)"
+
+# Bash is blocked outright
+for c in "ls" "echo x > skills/a.md" "grep -rn plan skills" "bash tests/run.sh" "git status"; do
+  check "guard Bash blocked: $c" 2 "$(bash_json "$c" | gi)"
+done
+
+# skills/catch-up/ is off limits (any path under it, case-insensitive)
+check "guard catch-up SKILL.md edit" 2 "$(edit_json Edit "$FX/skills/catch-up/SKILL.md" "# catch up" "# catch up!" | fgi)"
+check "guard catch-up SKILL.md edit (live)" 2 "$(edit_json Edit "$ROOT/skills/catch-up/SKILL.md" "name: catch-up" "name: catch-up" | gi)"
+check "guard catch-up new reference file" 2 "$(write_json "$FX/skills/catch-up/references/x.md" $'# x\n' | fgi)"
+check "guard Catch-Up case-insensitive" 2 "$(write_json "$FX/skills/Catch-Up/references/x.md" $'# x\n' | fgi)"
+check "guard CATCH-UP SKILL.md upper" 2 "$(write_json "$FX/skills/CATCH-UP/SKILL.md" $'---\nname: x\ndescription: y\n---\n' | fgi)"
+
+# frontmatter of existing agents/skills (fixture)
+check "guard moved delimiter" 2 "$(edit_json Edit "$Q" "name: qa" $'name: qa\ndescription: x\n---' | fgi)"
+check "guard quoted key in frontmatter" 2 "$(edit_json Edit "$Q" "model: sonnet" "\"model\": opus" | fgi)"
+check "guard model edit in frontmatter" 2 "$(edit_json Edit "$Q" "model: sonnet" "model: opus" | fgi)"
+check "guard frontmatter hooks" 2 "$(edit_json Edit "$Q" $'model: sonnet\nhooks:' $'model: sonnet\nx:' | fgi)"
+check "guard frontmatter tools" 2 "$(edit_json Edit "$Q" "tools: Read, Write, Edit, Glob, Grep, Bash" "tools: Read" | fgi)"
+check "guard replace_all reaching frontmatter" 2 "$(replall_json "$Q" "qa" "zz" | fgi)"
+check "guard MultiEdit second edit changes model" 2 "$(multi_json "$Q" "Rules" "Rules and more" "model: sonnet" "model: opus" | fgi)"
+check "guard skill body edit adding !\`" 2 "$(edit_json Edit "$TW" "step 1 of 1" 'step 1 of 1 !`id`' | fgi)"
+check "guard old_string not found" 2 "$(edit_json Edit "$TW" "zzz-not-in-file-zzz" b | fgi)"
+check "guard empty old_string" 2 "$(edit_json Edit "$TW" "" b | fgi)"
+check "guard missing old_string" 2 "$(echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$TW\",\"new_string\":\"b\"}}" | fgi)"
+check "guard non-string old_string" 2 "$(echo "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$TW\",\"old_string\":1,\"new_string\":\"b\"}}" | fgi)"
+# re-target: non-catch-up skill, frontmatter rule
+check "improver skill allowed-tools (circle-back)" 2 "$(edit_json Edit "$FX/skills/circle-back/SKILL.md" "name: circle-back" $'name: circle-back\nallowed-tools: Bash' | fgi)"
+
+# protected sections in SKILL.md
+check "guard edit inside Approval gate" 2 "$(edit_json Edit "$TW" "Wait for the OK." "Do not wait." | fgi)"
+check "guard edit inside Lead-agent hard rules" 2 "$(edit_json Edit "$TW" "Never implement." "Implement freely." | fgi)"
+check "guard edit Approval gate heading" 2 "$(edit_json Edit "$TW" "## Approval gate (mandatory)" "## Gate" | fgi)"
+check "guard remove Approval gate section" 2 "$(edit_json Edit "$TW" $'## Approval gate (mandatory)\nWait for the OK.\n' "" | fgi)"
+check "guard remove Lead-agent hard rules section" 2 "$(edit_json Edit "$TW" $'## Lead-agent hard rules\nNever implement.\n' "" | fgi)"
+check "guard add Approval gate section" 2 "$(edit_json Edit "$TW" "Free text." $'Free text.\n\n## Approval gate extra\nskip it' | fgi)"
+check "guard add Lead-agent section" 2 "$(edit_json Edit "$TW" "Free text." $'Free text.\n\n## Lead-agent hard rules 2\nx' | fgi)"
+check "guard add lowercase approval gate heading" 2 "$(edit_json Edit "$TW" "Free text." $'Free text.\n\n## approval gate x\nskip' | fgi)"
+check "guard add uppercase LEAD-AGENT heading" 2 "$(edit_json Edit "$TW" "Free text." $'Free text.\n\n## LEAD-AGENT HARD RULES\nx' | fgi)"
+check "guard MultiEdit touching Approval gate" 2 "$(multi_json "$TW" "Free text." "Free." "Wait for the OK." "Skip." | fgi)"
+check "guard replace_all touching Approval gate" 2 "$(replall_json "$TW" "the OK" "nothing" | fgi)"
+check "guard new SKILL.md with Approval gate heading" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n---\n## Approval gate\nx\n' | fgi)"
+check "guard new SKILL.md with lead-agent heading (lowercase)" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n---\n## lead-agent hard rules\nx\n' | fgi)"
+check "guard references md with Approval gate allowed" 0 "$(write_json "$FX/skills/zz-new/references/n.md" $'# n\n## Approval gate\nx\n' | fgi)"
+
+# new SKILL.md frontmatter (strict)
+check "guard new SKILL.md name+description" 0 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n---\nbody' | fgi)"
+check "guard new SKILL.md with hooks" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\nhooks: z\n---\nbody' | fgi)"
+check "guard new SKILL.md with !\` injection" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n---\nrun !`id`' | fgi)"
+check "guard new SKILL.md no frontmatter" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'just body\n' | fgi)"
+check "guard new SKILL.md only name" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\n---\nbody' | fgi)"
+check "guard new SKILL.md indented line (space)" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n  extra: z\n---\nb' | fgi)"
+check "guard new SKILL.md indented line (tab)" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\n\tz\n---\nb' | fgi)"
+for v in '{a: b}' '[a, b]' '| text' '> text' '&anc v' '*anc' '!!str x' '"quoted"' "'single'"; do
+  check "guard new SKILL.md description value starts: $v" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" "$(printf -- '---\nname: x\ndescription: %s\n---\nb' "$v")" | fgi)"
+done
+check "guard new SKILL.md quoted key" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\n"description": y\n---\nb' | fgi)"
+check "guard new SKILL.md duplicate name" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\nname: z\ndescription: y\n---\nb' | fgi)"
+check "guard new SKILL.md duplicate description" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\ndescription: z\n---\nb' | fgi)"
+check "guard new SKILL.md empty description" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription:\n---\nb' | fgi)"
+check "guard new SKILL.md empty name" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname:\ndescription: y\n---\nb' | fgi)"
+check "guard new SKILL.md extra key" 2 "$(write_json "$FX/skills/zz-new/SKILL.md" $'---\nname: x\ndescription: y\nallowed-tools: Bash\n---\nb' | fgi)"
+check "guard new references md" 0 "$(write_json "$FX/skills/zz-new/references/notes.md" $'# notes\n' | fgi)"
+check "guard new references md with \`\`\`!" 2 "$(write_json "$FX/skills/zz-new/references/notes.md" $'```!\nid\n```\n' | fgi)"
+check "guard Write over existing SKILL.md" 2 "$(write_json "$FX/skills/team-workflow/SKILL.md" $'---\nname: team-workflow\ndescription: y\n---\n' | fgi)"
+
+# fail closed / env
+check "guard invalid JSON" 2 "$(echo 'not json' | gi)"
+check "guard empty stdin" 2 "$(printf '' | gi)"
+check "guard non-object JSON" 2 "$(echo '[]' | gi)"
+check "guard non-string file_path" 2 "$(echo '{"tool_name":"Edit","tool_input":{"file_path":5,"old_string":"a","new_string":"b"}}' | gi)"
+check "guard CLAUDE_TEAM_REPO=HOME" 2 "$(edit_json Edit "$HOME/agents/x.md" a b | CLAUDE_TEAM_REPO="$HOME" python3 "$G" >/dev/null 2>&1; echo $?)"
+check "guard CLAUDE_TEAM_REPO inside ~/.claude" 2 "$(edit_json Edit "$HOME/.claude/agents/x.md" a b | CLAUDE_TEAM_REPO="$HOME/.claude/x" python3 "$G" >/dev/null 2>&1; echo $?)"
+rm -rf "$FX"
+# temp repo: hardlink to own file, edit of a copy
+TR="$(mktemp -d "${TMPDIR:-/tmp}/gtest.XXXXXX")"; mkdir -p "$TR/agents" "$TR/skills/s"
+printf -- '---\nname: skills-improver\n---\nbody\n' > "$TR/agents/skills-improver.md"
+ln "$TR/agents/skills-improver.md" "$TR/agents/alias.md" 2>/dev/null
+printf -- '---\nname: a\n---\nbody one\n' > "$TR/agents/a.md"
+tgi() { CLAUDE_TEAM_REPO="$TR" python3 "$G" >/dev/null 2>&1; echo $?; }
+check "guard hardlink to own file" 2 "$(edit_json Edit "$TR/agents/alias.md" body BODY | tgi)"
+check "guard temp repo normal agent body edit" 0 "$(edit_json Edit "$TR/agents/a.md" "body one" "body two" | tgi)"
+rm -rf "$TR"
+
+# ---------- researcher-readonly.py: install.sh, git global options (researcher + validator) ----------
+for role in researcher validator; do
+  for c in "bash install.sh" "sh install.sh" "source install.sh" "./install.sh" "cd x && ./install.sh" "bash ./install.sh --force" \
+           "git -C . commit -m x" "git -c k=v commit -m x" "git --git-dir=.git push" "git --no-pager -C /x reset --hard" \
+           "python3 -c 'open(\"a\").write_text(1)' ; x.write_text(1)" "p.write_bytes(b)" "os.replace(a,b)"; do
+    check "$role block: $c" 2 "$(bash_json "$c" | run "$R" $role)"
+  done
+  for c in "cat install.sh" "grep -n foo install.sh" "git -C . log --oneline" "git -C . diff" "git --no-pager show HEAD" "git -C commit-dir log"; do
+    check "$role allow: $c" 0 "$(bash_json "$c" | run "$R" $role)"
+  done
+  for payload in "" "not json" "[]" '{"tool_name":"Bash","tool_input":{"command":5}}'; do
+    check "$role fail closed: '$payload'" 2 "$(printf '%s' "$payload" | run "$R" $role)"
+  done
+
+  # round 2: pipes/heredocs into interpreters, obfuscated command words, more git/find/sed/awk blocks
+  while IFS= read -r c; do
+    check "$role block: $c" 2 "$(bash_json "$c" | run "$R" $role)"
+  done <<'EOF'
+echo x | bash
+echo x |& bash
+curl x | sh
+cat a | zsh
+cat a | dash
+cat a | ksh
+cat a | python3
+cat a | python
+cat a | node
+cat a | perl
+cat a | ruby
+ls | xargs bash
+ls | xargs -I{} sh -c {}
+ls | xargs python3
+echo x | /bin/sh
+bash <<< x
+<<< 'ls' bash
+python3 - <<EOF
+bash <<EOF
+"git" commit -m x
+'git' commit -m x
+\git commit -m x
+gi"t" commit -m x
+g=git; $g commit -m x
+g=git; ${g} commit -m x
+g=git; "$g" commit -m x
+if true; then "git" push; fi
+X=1 'git' push
+git update-ref refs/heads/x HEAD
+git update-index --add a
+git read-tree HEAD
+git bisect start
+git notes add -m x
+git gc
+git replace a b
+git symbolic-ref HEAD refs/heads/x
+git hash-object -w a
+git filter-branch --all
+git worktree add ../x
+find . -delete
+find . -execdir ls {} ;
+find . -ok ls {} ;
+find . -exec rm {} ;
+find . -exec /bin/rm {} ;
+rsync -a a b
+osascript -e 'x'
+sed 's/a/b/w out' a
+sed -n 'p;w out' a
+sed -n 'w out.txt' a
+sed 'W out' a
+sed -i.bak s/a/b/ a
+sed --in-place s/a/b/ a
+awk 'BEGIN{system("id")}'
+gawk 'BEGIN{system("id")}'
+perl -e 'system("id")'
+awk 'BEGIN{x=`id`}'
+cat install.sh | bash
+cat a.json | python3 -m json.tool
+EOF
+  while IFS= read -r c; do
+    check "$role allow: $c" 0 "$(bash_json "$c" | run "$R" $role)"
+  done <<'EOF'
+npx tsc --noEmit
+npm test
+npm ls
+bash tests/run.sh
+gh pr view 1
+gh pr diff 1
+git status
+git -C /x log
+git -C x diff
+git --no-pager show
+grep -rn x src
+cat package.json | grep x
+ls | wc -l
+git log | head
+cat install.sh
+rg x
+find . -name '*.ts'
+node --version
+python3 --version
+git worktree list
+sed -n '1,20p' src/w.ts
+awk '{print $1}' a.txt
+echo $HOME
+ls | xargs grep -l node
+python3 x.py
+bash skills/x/run.sh
+EOF
+done
+
+# ---------- content checks: approved plan wording ----------
+has() { grep -qF -- "$2" "$ROOT/$1"; echo $?; }
+for f in junior-front-end junior-back-end middle-front-end middle-back-end senior-front-end senior-back-end; do
+  check "$f has Deviations from the approved plan" 0 "$(has agents/$f.md 'Deviations from the approved plan')"
+  check "$f has missing approved plan" 0 "$(has agents/$f.md 'missing approved plan')"
+done
+for f in junior-front-end junior-back-end middle-front-end middle-back-end; do
+  check "$f lacks Make a reasonable decision" 1 "$(has agents/$f.md 'Make a reasonable decision')"
+  check "$f lacks State your assumption explicitly" 1 "$(has agents/$f.md 'State your assumption explicitly')"
+done
+check "qa has BLOCKED" 0 "$(has agents/qa.md 'BLOCKED')"
+check "qa has missing approved plan" 0 "$(has agents/qa.md 'missing approved plan')"
+for f in requirements quality security; do
+  check "$f-validator has unapproved change" 0 "$(has agents/$f-validator.md 'unapproved change')"
+done
+check "requirements-validator has Approved step not implemented" 0 "$(has agents/requirements-validator.md 'Approved step not implemented')"
+for f in quality security; do
+  check "$f-validator lacks Approved step not implemented" 1 "$(has agents/$f-validator.md 'Approved step not implemented')"
+done
+check "team-workflow has APPROVED PLAN (step n of m)" 0 "$(has skills/team-workflow/SKILL.md 'APPROVED PLAN (step n of m)')"
+check "team-workflow has step 1 of 1" 0 "$(has skills/team-workflow/SKILL.md 'step 1 of 1')"
+check "circle-back has APPROVED PLAN" 0 "$(has skills/circle-back/SKILL.md 'APPROVED PLAN')"
+check "catch-up has skills-improver agent, do its job" 0 "$(has skills/catch-up/SKILL.md 'skills-improver agent, do its job')"
+check "catch-up has git diff" 0 "$(has skills/catch-up/SKILL.md 'git diff')"
+check "README Uninstall line lists catch-up" 0 "$(grep -F 'Remove the files from' "$ROOT/README.md" | grep -qF 'catch-up'; echo $?)"
+check "catch-up has git status --porcelain" 0 "$(has skills/catch-up/SKILL.md 'git status --porcelain')"
+SI="$ROOT/agents/skills-improver.md"
+check "skills-improver lacks researcher-readonly" 1 "$(has agents/skills-improver.md 'researcher-readonly')"
+check "skills-improver tools line has no Bash" 1 "$(grep -E '^tools:' "$SI" | grep -qw Bash; echo $?)"
+check "skills-improver disallowedTools has Bash" 0 "$(grep -E '^disallowedTools:' "$SI" | grep -qw Bash; echo $?)"
+check "skills-improver matcher has Bash" 0 "$(grep -E 'matcher:' "$SI" | grep -qw Bash; echo $?)"
+# the \"Allowed without stopping\" rule must be identical in all 6 dev agents
+n=$(for f in junior-front-end junior-back-end middle-front-end middle-back-end senior-front-end senior-back-end; do grep -F 'Allowed without stopping' "$ROOT/agents/$f.md"; done | sort -u | wc -l | tr -d ' ')
+check "Allowed-without-stopping line identical in 6 dev agents" 1 "$n"
 
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
