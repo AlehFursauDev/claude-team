@@ -1,1 +1,63 @@
 # claude-team
+
+A Claude Code agent team for Angular / NestJS (TypeScript) projects: researchers, developers at three levels, QA and validators, driven by a lead-agent workflow with a mandatory complexity matrix and hard approval gates.
+
+## The team
+
+| Agent | Model | Role | Hard limits (enforced by hooks) |
+|---|---|---|---|
+| `middle-researcher` | sonnet | Feature-level investigation, validated solution brief | Read-only |
+| `senior-researcher` | opus | Architecture, tech choice, complex bugs, security, perf | Read-only |
+| `junior-front-end` / `junior-back-end` | haiku | Small, fully specified changes | No deleting files/code, no tests |
+| `middle-front-end` / `middle-back-end` | sonnet | Features inside the existing architecture | No tests |
+| `senior-front-end` / `senior-back-end` | opus | Architecture, hard bugs, upgrades, security, perf | No tests |
+| `qa` | sonnet | The only agent that writes tests; tests features, reports bugs | Test files only |
+| `requirements-validator` | sonnet | Changed files + test results vs requirements | Read-only |
+| `security-validator` | opus | Vulnerabilities, secrets, auth, dependencies | Read-only |
+| `quality-validator` | sonnet | Project rules, best patterns, lint/typecheck | Read-only |
+
+Guard hooks (`agent-hooks/`):
+- `junior-no-delete.py` - juniors cannot delete/overwrite files or remove code.
+- `test-file-guard.py` - developers cannot touch test files; QA can touch only test files.
+- `researcher-readonly.py` - researchers and validators cannot change files, git state, packages or PRs.
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+| `team-workflow` | Default for coding tasks: project rules → triage → researcher → plan (approval) → developers → QA → validators → finish. Feedback loop on failures (max 3 cycles). |
+| `project-rules` | Loads the project's rules (CLAUDE.md, .claude/rules, AGENTS.md, CONTRIBUTING, ADRs, lint/test config); asks for them if missing and drafts a CLAUDE.md. |
+| `circle-back` | `/circle-back <new prompt>`: summarizes the work, re-researches with the new prompt, and saves the conversation to `~/Desktop/conversation/` after plan approval. |
+| `validate-pr` | `/validate-pr [PR | branch | staged]`: runs the 3 validators in parallel and merges one report (saved to `~/Desktop/validation/` after approval). |
+
+## Lead-agent rules
+
+1. **Plan first**: nothing changes until the user approves a plan (plan mode by default).
+2. **Complexity matrix is mandatory** (`skills/team-workflow/references/triage.md`): the task tier picks the researcher (Trivial: none, Standard: middle, Complex: senior); each plan step picks the developer level (S/M/J rows, first match wins); escalation only one level up on a recorded trigger.
+3. **The lead never implements**: all code goes to developer agents, all tests to `qa`.
+4. **No commit/push without explicit approval** of that specific action.
+
+## Install
+
+Requirements: Claude Code, `python3`, `git`.
+
+```bash
+git clone git@github.com:AlehFursauDev/claude-team.git
+cd claude-team
+bash install.sh
+```
+
+Then restart Claude Code and check `/agents` and `/skills`.
+
+`install.sh` (safe to re-run, deletes nothing):
+- copies `agents/`, `agent-hooks/` and `skills/` into `~/.claude/`
+- sets `permissions.defaultMode` to `plan` in `~/.claude/settings.json`
+- adds the team rule lines to `~/.claude/CLAUDE.md` (once)
+- creates `~/Desktop/conversation/` and `~/Desktop/validation/`
+- backs up `settings.json` and `CLAUDE.md` (`*.bak-<timestamp>` in `~/.claude/`) before changing them
+
+Note: agents in a project's `.claude/agents/` override the global ones with the same name.
+
+## Uninstall
+
+Remove the files from `~/.claude/agents/`, `~/.claude/agent-hooks/` and `~/.claude/skills/{project-rules,team-workflow,circle-back,validate-pr}/`, and restore `settings.json` / `CLAUDE.md` from the backups (or edit `defaultMode` and the added lines by hand).
