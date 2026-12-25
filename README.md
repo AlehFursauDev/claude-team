@@ -32,6 +32,7 @@ Guard hooks (`agent-hooks/`):
 | `circle-back` | `/circle-back <new prompt>`: summarizes the work, re-researches with the new prompt, and saves the conversation to `~/Desktop/conversation/` after plan approval. |
 | `validate-pr` | `/validate-pr [PR | branch | staged]`: runs the 3 validators in parallel and merges one report (saved to `~/Desktop/validation/` after approval). |
 | `catch-up` | `/catch-up [focus]` or "catch up": skills-improver proposes skill/agent changes from your decisions (before → after); applied after approval, then reinstalled. |
+| `research` | `/research <prompt>`: asks for an XML prompt if unclear, runs team-workflow research + plan; report saved to `~/Desktop/research/` after approval. |
 
 ## Lead-agent rules
 
@@ -63,4 +64,4 @@ Note: agents in a project's `.claude/agents/` override the global ones with the 
 
 ## Uninstall
 
-Remove the files from `~/.claude/agents/`, `~/.claude/agent-hooks/` and `~/.claude/skills/{project-rules,team-workflow,circle-back,validate-pr,catch-up}/`, and restore `settings.json` / `CLAUDE.md` from the backups (or edit `defaultMode` and the added lines by hand).
+Remove the files from `~/.claude/agents/`, `~/.claude/agent-hooks/` and `~/.claude/skills/{project-rules,team-workflow,circle-back,validate-pr,catch-up,research}/`, and restore `settings.json` / `CLAUDE.md` from the backups (or edit `defaultMode` and the added lines by hand).

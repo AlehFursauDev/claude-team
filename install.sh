@@ -13,10 +13,10 @@ mkdir -p "$DST/agents" "$DST/agent-hooks" "$DST/skills"
 cp "$SRC"/agent-hooks/*.py "$DST/agent-hooks/"
 chmod +x "$DST"/agent-hooks/*.py
 cp "$SRC"/agents/*.md "$DST/agents/"
-cp -R "$SRC/skills/project-rules" "$SRC/skills/team-workflow" "$SRC/skills/circle-back" "$SRC/skills/validate-pr" "$SRC/skills/catch-up" "$DST/skills/"
+cp -R "$SRC/skills/project-rules" "$SRC/skills/team-workflow" "$SRC/skills/circle-back" "$SRC/skills/validate-pr" "$SRC/skills/catch-up" "$SRC/skills/research" "$DST/skills/"
 chmod +x "$DST"/skills/circle-back/scripts/*.py
-mkdir -p "$HOME/Desktop/conversation" "$HOME/Desktop/validation"
-echo "Installed: $(ls "$DST/agents" | wc -l | tr -d ' ') agents, $(ls "$DST/agent-hooks" | wc -l | tr -d ' ') guard scripts, skills: project-rules, team-workflow, circle-back, validate-pr, catch-up"
+mkdir -p "$HOME/Desktop/conversation" "$HOME/Desktop/validation" "$HOME/Desktop/research"
+echo "Installed: $(ls "$DST/agents" | wc -l | tr -d ' ') agents, $(ls "$DST/agent-hooks" | wc -l | tr -d ' ') guard scripts, skills: project-rules, team-workflow, circle-back, validate-pr, catch-up, research"
 
 # Plan mode by default
 cp "$DST/settings.json" "$DST/settings.json.bak-$STAMP"

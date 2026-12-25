@@ -86,6 +86,9 @@ If the user types `/circle-back <prompt>` or says "circle back" with a new direc
 ## Catch up
 If the user types `/catch-up` or says "catch up" (update the team with what we decided), follow the `catch-up` skill: reply `skills-improver agent, do its job`, show the proposed skill/agent changes as a plan, apply only after approval.
 
+## Research
+If the user types `/research <prompt>`, follow the `research` skill (prompt check with optional XML, then steps 1-4 here; the report is saved to `~/Desktop/research/` as the first approved step).
+
 ## 8. Finish
 - Run the project's lint, typecheck and tests yourself (commands from the rules block); fix-forward through the team if anything fails.
 - Final summary to the user: result first, then tier and agents used, files changed (`path:line`), QA verdict and test results, validation verdict + report path (+ open minors), deletions, what could not be verified, follow-ups.

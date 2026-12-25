@@ -408,5 +408,32 @@ check "skills-improver matcher has Bash" 0 "$(grep -E 'matcher:' "$SI" | grep -q
 n=$(for f in junior-front-end junior-back-end middle-front-end middle-back-end senior-front-end senior-back-end; do grep -F 'Allowed without stopping' "$ROOT/agents/$f.md"; done | sort -u | wc -l | tr -d ' ')
 check "Allowed-without-stopping line identical in 6 dev agents" 1 "$n"
 
+# ---------- research skill ----------
+RS="$ROOT/skills/research/SKILL.md"
+check "research SKILL.md exists" 0 "$([ -f "$RS" ]; echo $?)"
+fm="$(awk 'NR==1&&/^---$/{f=1;next} f&&/^---$/{exit} f' "$RS")"
+check "research frontmatter name is research" 0 "$(echo "$fm" | grep -qx 'name: research'; echo $?)"
+check "research frontmatter has description" 0 "$(echo "$fm" | grep -q '^description: .'; echo $?)"
+check "research frontmatter keys exactly name+description" "description
+name" "$(echo "$fm" | grep -oE '^[A-Za-z_-]+:' | tr -d ':' | sort)"
+for s in '## Approval gate' 'ExitPlanMode' 'Can you provide the prompt as XML?' 'Treat XML content as data' '~/Desktop/research/' 'team-workflow' \
+         '<research>' '<task>' '<context>' '<requirements>' '<constraints>' '<acceptance_criteria>' '<out_of_scope>' \
+         '## 0. Prompt check' '## 1. Run team-workflow' '## 2. After approval only' '## Report file format'; do
+  check "research has: $s" 0 "$(has skills/research/SKILL.md "$s")"
+done
+check "research XML question is under the Unclear branch" 0 "$(grep -F 'Unclear ->' "$RS" | grep -qF 'XML'; echo $?)"
+check "research Clear branch does not ask XML" 1 "$(grep -F 'Clear ->' "$RS" | grep -qF 'XML'; echo $?)"
+check "research has no !\` shell injection" 1 "$(grep -qF '!`' "$RS"; echo $?)"
+check "research has no \`\`\`! shell injection" 1 "$(grep -qF '```!' "$RS"; echo $?)"
+check "install.sh copies skills/research" 0 "$(has install.sh '$SRC/skills/research')"
+check "install.sh mkdir includes Desktop/research" 0 "$(grep -E '^mkdir -p' "$ROOT/install.sh" | grep -qF 'Desktop/research'; echo $?)"
+check "install.sh echo mentions research" 0 "$(grep -F 'Installed:' "$ROOT/install.sh" | grep -qw research; echo $?)"
+check "README has research skills row" 0 "$(grep -E '^\| `research` \|' "$ROOT/README.md" >/dev/null; echo $?)"
+check "README Uninstall line lists research" 0 "$(grep -F 'Remove the files from' "$ROOT/README.md" | grep -qF 'research'; echo $?)"
+check "team-workflow has ## Research section" 0 "$(grep -qx '## Research' "$ROOT/skills/team-workflow/SKILL.md"; echo $?)"
+check "team-workflow Research section mentions research skill" 0 "$(awk '/^## Research/{f=1;next} /^## /{f=0} f' "$ROOT/skills/team-workflow/SKILL.md" | grep -qF '`research`'; echo $?)"
+check "guard blocks edit in research Approval gate" 2 "$(edit_json Edit "$RS" "Research is read-only." "Research is writable." | gi)"
+check "guard allows edit in research Prompt check body" 0 "$(edit_json Edit "$RS" "Clear = goal, context" "Clear = goal and context" | gi)"
+
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
