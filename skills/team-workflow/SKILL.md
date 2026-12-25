@@ -34,6 +34,7 @@ You orchestrate; the team agents do the work. Subagents cannot spawn subagents, 
 | `requirements-validator` | changed files + test results vs requirements (read-only) |
 | `security-validator` | vulnerabilities, secrets, auth, dependencies in the change (read-only) |
 | `quality-validator` | project rules, best patterns, lint/typecheck (read-only) |
+| `skills-improver` | improves team skills/agents from the user's decisions - only via `catch-up`, after approval |
 Developers never write tests; QA never changes application code; researchers and validators never change anything.
 
 ## 1. Rules
@@ -60,20 +61,20 @@ Unclear requirements that change the outcome -> AskUserQuestion now, before rese
 Route each step to exactly the agent the approved plan gives it from the complexity matrix (table B; first matching row wins: S -> senior, M -> middle, J -> junior). If the researcher's brief suggests a different level, the matrix wins - the conflict was noted in the plan. Do not change an agent at this stage without a recorded escalation trigger (table D).
 - Front-end vs back-end by the files touched; full-stack features -> separate FE and BE agents with the agreed API contract in both prompts.
 - Independent steps in parallel (one message, multiple Agent calls); dependent steps in order.
-- Developer prompt = the step, the approved Change preview snippets and Edge cases for its files (plan-format), the rules block, the API contract if any, and "implement the approved After code; report any deviation from it; end with your report incl. the For QA section". A material deviation (behaviour, signature, file, edge-case handling) -> step 7 with an updated plan.
+- Developer prompt = starts with the heading `APPROVED PLAN (step n of m):`, then the step, the approved Change preview snippets and Edge cases for its files (plan-format), the rules block, the API contract if any, and "implement the approved After code; report any deviation from it; end with your report incl. the For QA section". A material deviation (behaviour, signature, file, edge-case handling) -> step 7 with an updated plan.
 - If a developer escalates, is blocked, or fails the same step twice: escalate exactly one level per matrix table D (never down), or back to research - both via step 7 with an updated plan.
 
 ## 6. QA
-Run `qa` with: acceptance criteria, the research test plan, every developer's "For QA" section and changed files, and the rules block. Expect PASS / FAIL / BLOCKED.
+Run `qa` with: the APPROVED PLAN (acceptance criteria + Edge cases table), the research test plan, every developer's "For QA" section and changed files, and the rules block. Expect PASS / FAIL / BLOCKED.
 
 ## 6b. Validate (after QA PASS)
-Follow the `validate-pr` skill steps 1-6 for the current branch/changes, with requirements = the approved plan's acceptance criteria and the QA report attached. Saving the report is already an approved plan step - save it (validate-pr step 7 path/format) without asking again.
+Follow the `validate-pr` skill steps 1-6 for the current branch/changes, with requirements = the approved plan's acceptance criteria, the full APPROVED PLAN and the QA report attached (validators flag anything outside it). Saving the report is already an approved plan step - save it (validate-pr step 7 path/format) without asking again.
 - `PASS`: go to step 8; list minors/info in the final summary.
 - `CHANGES REQUESTED` / `BLOCKED`: go to step 7 with the blocker/major findings as evidence.
 
 ## 7. Feedback loop
 On QA FAIL, validation blockers/majors, a blocked developer, or a failed check:
-1. Stop developer and QA work. Send the evidence (QA bug report / developer report / error output) plus the previous brief to the same researcher as a feedback run; it must not repeat a rejected approach.
+1. Stop developer and QA work. Send the evidence (QA bug report / developer report / error output) plus the previous brief and the current APPROVED PLAN (as baseline - propose a delta) to the same researcher as a feedback run; it must not repeat a rejected approach.
 2. Re-enter plan mode and present the updated plan (what failed, new approach, new/changed steps) via ExitPlanMode. Wait for approval - a fix outside the approved steps is a new plan.
 3. Only after approval: developer fixes -> QA re-runs -> validators re-run (6b).
 Re-classify fix steps with the matrix; escalation only per table D (one level up after an escalation, a block, or two failures of the same step; never down).
@@ -81,6 +82,9 @@ Max 3 cycles. Then stop and report to the user: what was tried, current state, t
 
 ## Circle back
 If the user types `/circle-back <prompt>` or says "circle back" with a new direction at any point, stop the current step and follow the `circle-back` skill (re-research the new prompt in plan mode; the conversation is saved to `~/Desktop/conversation/` only as the first step of the approved plan).
+
+## Catch up
+If the user types `/catch-up` or says "catch up" (update the team with what we decided), follow the `catch-up` skill: reply `skills-improver agent, do its job`, show the proposed skill/agent changes as a plan, apply only after approval.
 
 ## 8. Finish
 - Run the project's lint, typecheck and tests yourself (commands from the rules block); fix-forward through the team if anything fails.

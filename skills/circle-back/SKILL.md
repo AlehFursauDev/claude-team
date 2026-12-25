@@ -34,7 +34,7 @@ Call EnterPlanMode if not already in plan mode (if it cannot be entered, say so 
 Follow the `team-workflow` skill steps 1-3 with the **new prompt as the task**:
 - Rules: reuse the rules in effect unless the new prompt changes them.
 - Triage again - the tier may change; never go below the previous tier if the previous attempt failed.
-- Researcher prompt = new prompt + the full circle-back summary + instruction: "Previous approaches listed as rejected/failed must not be proposed again unless the new prompt explicitly asks for them; explain what is different this time." (No saved file exists yet - the summary carries the history.)
+- Researcher prompt = new prompt + the full circle-back summary + the previous APPROVED PLAN as baseline (if any; propose a delta) + instruction: "Previous approaches listed as rejected/failed must not be proposed again unless the new prompt explicitly asks for them; explain what is different this time." (No saved file exists yet - the summary carries the history.)
 
 ## 5. Plan and approval
 Write the plan (as in `team-workflow` step 4) with these fixed first steps:

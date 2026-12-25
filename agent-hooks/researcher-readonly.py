@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse guard for read-only agents (researchers, validators): no code or file changes at all.
 
-Usage: researcher-readonly.py [researcher|validator]   (role only changes the message)
+Usage: researcher-readonly.py [researcher|validator|improver]   (role only changes the message)
 
 Blocks (exit 2, reason on stderr -> shown to the agent):
   - any Write/Edit/MultiEdit/NotebookEdit call
@@ -54,6 +54,8 @@ FOOTERS = {
                    "in your report (implementation brief) for a developer agent."),
     "validator": (" Validators are read-only: no code, file, git or PR changes. Report the issue "
                   "with a suggested fix in your findings; developers fix it after the user approves."),
+    "improver": (" skills-improver: Bash is read-only; edits go through Edit/Write in APPLY mode only, "
+                 "for the approved text."),
 }
 ROLE = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in FOOTERS else "researcher"
 

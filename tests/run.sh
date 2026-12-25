@@ -96,5 +96,35 @@ for f in skills/team-workflow/SKILL.md skills/circle-back/SKILL.md skills/valida
   check "$f references plan-format" 0 "$(grep -q "plan-format" "$ROOT/$f"; echo $?)"
 done
 
+# ---------- approved plan: every agent works inside the approved plan ----------
+for f in "$ROOT"/agents/*.md; do
+  check "$(basename "$f") has Approved plan section" 0 "$(grep -q '^## Approved plan (mandatory)' "$f"; echo $?)"
+done
+for f in middle-front-end middle-back-end senior-front-end senior-back-end; do
+  check "$f has no self-planning line" 1 "$(grep -qE 'write a (short )?plan first|write a plan with alternatives' "$ROOT/agents/$f.md"; echo $?)"
+done
+check "team-workflow passes APPROVED PLAN" 0 "$(grep -q 'APPROVED PLAN' "$ROOT/skills/team-workflow/SKILL.md"; echo $?)"
+
+# ---------- skills-improver-guard.py + catch-up ----------
+G="$H/skills-improver-guard.py"
+gi() { CLAUDE_TEAM_REPO="$ROOT" python3 "$G" >/dev/null 2>&1; echo $?; }
+check "improver edit skill" 0 "$(edit_json Edit "$ROOT/skills/team-workflow/SKILL.md" "a" "b" | gi)"
+check "improver edit agent body" 0 "$(edit_json Edit "$ROOT/agents/qa.md" "Rules" "Rules and more" | gi)"
+check "improver new skill file" 0 "$(edit_json Write "$ROOT/skills/new-skill/SKILL.md" "" "" | gi)"
+check "improver path outside repo" 2 "$(edit_json Edit "/tmp/x.md" "a" "b" | gi)"
+check "improver agent-hooks file" 2 "$(edit_json Edit "$ROOT/agent-hooks/junior-no-delete.py" "a" "b" | gi)"
+check "improver tests file" 2 "$(edit_json Edit "$ROOT/tests/run.sh" "a" "b" | gi)"
+check "improver own file" 2 "$(edit_json Edit "$ROOT/agents/skills-improver.md" "a" "b" | gi)"
+check "improver frontmatter hooks" 2 "$(edit_json Edit "$ROOT/agents/qa.md" "hooks:" "x:" | gi)"
+check "improver frontmatter tools" 2 "$(edit_json Edit "$ROOT/agents/qa.md" "a" "tools: Read, Write" | gi)"
+check "improver Write existing agent" 2 "$(edit_json Write "$ROOT/agents/qa.md" "" "" | gi)"
+check "improver skill allowed-tools" 2 "$(edit_json Edit "$ROOT/skills/catch-up/SKILL.md" "a" "allowed-tools: Bash" | gi)"
+check "improver dotdot escape" 2 "$(edit_json Edit "$ROOT/skills/../install.sh" "a" "b" | gi)"
+check "improver NotebookEdit" 2 "$(echo '{"tool_name":"NotebookEdit","tool_input":{"notebook_path":"/x.ipynb"}}' | gi)"
+check "improver bash write blocked" 2 "$(bash_json "echo x > skills/a.md" | run "$H/researcher-readonly.py" improver)"
+check "improver bash read allowed" 0 "$(bash_json "grep -rn plan skills" | run "$H/researcher-readonly.py" improver)"
+check "catch-up skill exists" 0 "$(grep -q '^name: catch-up' "$ROOT/skills/catch-up/SKILL.md"; echo $?)"
+check "install copies catch-up" 0 "$(grep -q 'skills/catch-up' "$ROOT/install.sh"; echo $?)"
+
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

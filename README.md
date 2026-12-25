@@ -15,11 +15,13 @@ A Claude Code agent team for Angular / NestJS (TypeScript) projects: researchers
 | `requirements-validator` | sonnet | Changed files + test results vs requirements | Read-only |
 | `security-validator` | opus | Vulnerabilities, secrets, auth, dependencies | Read-only |
 | `quality-validator` | sonnet | Project rules, best patterns, lint/typecheck | Read-only |
+| `skills-improver` | opus | Improves team skills/agents from your decisions (`/catch-up`) | Skills + agent bodies in this repo, only after approval |
 
 Guard hooks (`agent-hooks/`):
 - `junior-no-delete.py` - juniors cannot delete/overwrite files or remove code.
 - `test-file-guard.py` - developers cannot touch test files; QA can touch only test files.
-- `researcher-readonly.py` - researchers and validators cannot change files, git state, packages or PRs.
+- `researcher-readonly.py` - researchers, validators and the skills-improver's Bash cannot change files, git state, packages or PRs.
+- `skills-improver-guard.py` - skills-improver edits only `skills/` and agent bodies in this repo; no frontmatter, guards or its own file.
 
 ## Skills
 
@@ -29,6 +31,7 @@ Guard hooks (`agent-hooks/`):
 | `project-rules` | Loads the project's rules (CLAUDE.md, .claude/rules, AGENTS.md, CONTRIBUTING, ADRs, lint/test config); asks for them if missing and drafts a CLAUDE.md. |
 | `circle-back` | `/circle-back <new prompt>`: summarizes the work, re-researches with the new prompt, and saves the conversation to `~/Desktop/conversation/` after plan approval. |
 | `validate-pr` | `/validate-pr [PR | branch | staged]`: runs the 3 validators in parallel and merges one report (saved to `~/Desktop/validation/` after approval). |
+| `catch-up` | `/catch-up [focus]` or "catch up": skills-improver proposes skill/agent changes from your decisions (before → after); applied after approval, then reinstalled. |
 
 ## Lead-agent rules
 

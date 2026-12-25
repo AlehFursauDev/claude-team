@@ -28,6 +28,7 @@ Classify EVERY implementation step separately (a Complex task can have junior st
 | Writing or changing tests | `qa` only (after the developer steps) |
 | Validation | `requirements-validator` + `security-validator` + `quality-validator`, in parallel, after QA PASS |
 | Implementing code | never the lead - always a developer agent per table B |
+| Changing team skills/agents | `skills-improver` only, via the `catch-up` skill, after approval |
 | Commit / push / PR actions | only the lead, only after the user's explicit approval of that specific action |
 
 ## D. Escalation
