@@ -1,6 +1,6 @@
 # claude-team
 
-A Claude Code agent team for Angular / NestJS (TypeScript) projects: researchers, developers at three levels, QA and validators, driven by a lead-agent workflow with a mandatory complexity matrix and hard approval gates.
+A Claude Code agent team for any projects: researchers, developers at three levels, QA and validators, driven by a lead-agent workflow with a mandatory complexity matrix and hard approval gates.
 
 Changes and versions: see [CHANGELOG.md](CHANGELOG.md).
 
