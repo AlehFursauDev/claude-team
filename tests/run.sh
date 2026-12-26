@@ -431,5 +431,14 @@ check "team-workflow Research section mentions research skill" 0 "$(awk '/^## Re
 check "guard blocks edit in research Approval gate" 2 "$(edit_json Edit "$RS" "Research is read-only." "Research is writable." | gi)"
 check "guard allows edit in research Prompt check body" 0 "$(edit_json Edit "$RS" "Clear = goal, context" "Clear = goal and context" | gi)"
 
+# CHANGELOG / versioning
+CL="$ROOT/CHANGELOG.md"
+check "CHANGELOG.md exists" 0 "$([ -f "$CL" ]; echo $?)"
+check "CHANGELOG has [Unreleased]" 0 "$(grep -qx '## \[Unreleased\]' "$CL"; echo $?)"
+check "CHANGELOG has [Unreleased] link" 0 "$(grep -q '^\[Unreleased\]: ' "$CL"; echo $?)"
+check "CHANGELOG versions are SemVer with date" 0 "$(grep -E '^## \[[0-9]' "$CL" | grep -vqE '^## \[[0-9]+\.[0-9]+\.[0-9]+\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$'; [ $? -eq 1 ]; echo $?)"
+check "CHANGELOG every version has a link" 0 "$(for v in $(grep -oE '^## \[[0-9.]+\]' "$CL" | tr -d '#[] '); do grep -q "^\[$v\]: " "$CL" || { echo 1; exit; }; done; echo 0)"
+check "README links CHANGELOG" 0 "$(has README.md 'CHANGELOG.md')"
+
 echo "guard tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
