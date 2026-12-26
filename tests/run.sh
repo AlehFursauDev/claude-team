@@ -385,13 +385,9 @@ for f in junior-front-end junior-back-end middle-front-end middle-back-end; do
 done
 check "qa has BLOCKED" 0 "$(has agents/qa.md 'BLOCKED')"
 check "qa has missing approved plan" 0 "$(has agents/qa.md 'missing approved plan')"
-for f in requirements quality security; do
-  check "$f-validator has unapproved change" 0 "$(has agents/$f-validator.md 'unapproved change')"
-done
-check "requirements-validator has Approved step not implemented" 0 "$(has agents/requirements-validator.md 'Approved step not implemented')"
-for f in quality security; do
-  check "$f-validator lacks Approved step not implemented" 1 "$(has agents/$f-validator.md 'Approved step not implemented')"
-done
+check "pr-validator has unapproved change" 0 "$(has agents/pr-validator.md 'unapproved change')"
+check "pr-validator has Approved step not implemented" 0 "$(has agents/pr-validator.md 'Approved step not implemented')"
+check "no old validator agents" 0 "$(ls "$ROOT"/agents/*-validator.md | grep -qvx "$ROOT/agents/pr-validator.md"; [ $? -eq 1 ]; echo $?)"
 check "team-workflow has APPROVED PLAN (step n of m)" 0 "$(has skills/team-workflow/SKILL.md 'APPROVED PLAN (step n of m)')"
 check "team-workflow has step 1 of 1" 0 "$(has skills/team-workflow/SKILL.md 'step 1 of 1')"
 check "circle-back has APPROVED PLAN" 0 "$(has skills/circle-back/SKILL.md 'APPROVED PLAN')"

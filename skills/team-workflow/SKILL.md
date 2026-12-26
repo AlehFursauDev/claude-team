@@ -31,9 +31,7 @@ You orchestrate; the team agents do the work. Subagents cannot spawn subagents, 
 | `middle-front-end` / `middle-back-end` | complete features inside existing architecture |
 | `senior-front-end` / `senior-back-end` | architecture changes, hard bugs, upgrades, security, perf |
 | `qa` | the only agent that writes tests; tests features, reports bugs |
-| `requirements-validator` | changed files + test results vs requirements (read-only) |
-| `security-validator` | vulnerabilities, secrets, auth, dependencies in the change (read-only) |
-| `quality-validator` | project rules, best patterns, lint/typecheck (read-only) |
+| `pr-validator` | requirements + tests, security, quality/lint of the change (read-only) |
 | `skills-improver` | improves team skills/agents from the user's decisions - only via `catch-up`, after approval |
 Developers never write tests; QA never changes application code; researchers and validators never change anything.
 
@@ -54,7 +52,7 @@ Unclear requirements that change the outcome -> AskUserQuestion now, before rese
 
 ## 4. Plan and approval
 - Unresolved business or costly decisions from the research -> AskUserQuestion.
-- Write the plan from the research brief: goal, chosen approach (+ one line on rejected options), ordered steps each with its matrix decision (`Step n - what (FE/BE) -> agent <- row: "matched signal"`, matrix table B), the QA and validation rows (table C), files/modules, data/contract changes, risks, QA test plan. Include the **Expected changes** table, **Change preview** (before → after per file) and **Edge cases** table per `references/plan-format.md`, taken from the research brief (Trivial tier: the lead writes them from the spot it read). Include every change you will make - including CLAUDE.md from step 1 and any saved files. Always end the plan with: "validate (requirements, security, quality validators) and save the report to `~/Desktop/validation/<git-branch>-<short-description>.md`".
+- Write the plan from the research brief: goal, chosen approach (+ one line on rejected options), ordered steps each with its matrix decision (`Step n - what (FE/BE) -> agent <- row: "matched signal"`, matrix table B), the QA and validation rows (table C), files/modules, data/contract changes, risks, QA test plan. Include the **Expected changes** table, **Change preview** (before → after per file) and **Edge cases** table per `references/plan-format.md`, taken from the research brief (Trivial tier: the lead writes them from the spot it read). Include every change you will make - including CLAUDE.md from step 1 and any saved files. Always end the plan with: "validate (pr-validator: requirements, security, quality) and save the report to `~/Desktop/validation/<git-branch>-<short-description>.md`".
 - Present it with ExitPlanMode and wait. If the user rejects or comments, revise and present again. Steps 5-8 start only after approval.
 
 ## 5. Implement

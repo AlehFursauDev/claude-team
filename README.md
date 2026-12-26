@@ -12,9 +12,7 @@ A Claude Code agent team for Angular / NestJS (TypeScript) projects: researchers
 | `middle-front-end` / `middle-back-end` | sonnet | Features inside the existing architecture | No tests |
 | `senior-front-end` / `senior-back-end` | opus | Architecture, hard bugs, upgrades, security, perf | No tests |
 | `qa` | sonnet | The only agent that writes tests; tests features, reports bugs | Test files only |
-| `requirements-validator` | sonnet | Changed files + test results vs requirements | Read-only |
-| `security-validator` | opus | Vulnerabilities, secrets, auth, dependencies | Read-only |
-| `quality-validator` | sonnet | Project rules, best patterns, lint/typecheck | Read-only |
+| `pr-validator` | opus | Requirements + tests, security, quality/lint in one pass | Read-only |
 | `skills-improver` | opus | Improves team skills/agents from your decisions (`/catch-up`) | Skills + agent bodies in this repo, only after approval |
 
 Guard hooks (`agent-hooks/`):
@@ -30,7 +28,7 @@ Guard hooks (`agent-hooks/`):
 | `team-workflow` | Default for coding tasks: project rules → triage → researcher → plan (approval) → developers → QA → validators → finish. Feedback loop on failures (max 3 cycles). |
 | `project-rules` | Loads the project's rules (CLAUDE.md, .claude/rules, AGENTS.md, CONTRIBUTING, ADRs, lint/test config); asks for them if missing and drafts a CLAUDE.md. |
 | `circle-back` | `/circle-back <new prompt>`: summarizes the work, re-researches with the new prompt, and saves the conversation to `~/Desktop/conversation/` after plan approval. |
-| `validate-pr` | `/validate-pr [PR | branch | staged]`: runs the 3 validators in parallel and merges one report (saved to `~/Desktop/validation/` after approval). |
+| `validate-pr` | `/validate-pr [PR | branch | staged]`: runs `pr-validator` and turns its findings into one report (saved to `~/Desktop/validation/` after approval). |
 | `catch-up` | `/catch-up [focus]` or "catch up": skills-improver proposes skill/agent changes from your decisions (before → after); applied after approval, then reinstalled. |
 | `research` | `/research <prompt>`: asks for an XML prompt if unclear, runs team-workflow research + plan; report saved to `~/Desktop/research/` after approval. |
 

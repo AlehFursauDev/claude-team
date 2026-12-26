@@ -1,6 +1,6 @@
 ---
 name: validate-pr
-description: Validate a PR, branch or staged change before it is considered done - runs requirements-validator, security-validator and quality-validator in parallel on the changed files, checks test results against the task requirements, and merges their findings into one report with a verdict. In plan mode and read-only; the report is saved to ~/Desktop/validation/ and fixes are planned only after the user approves. Use when the user types /validate-pr, asks to validate/review a PR or branch, or as the validation step of team-workflow.
+description: Validate a PR, branch or staged change before it is considered done - runs the pr-validator agent (requirements, security, quality) on the changed files, checks test results against the task requirements, and merges their findings into one report with a verdict. In plan mode and read-only; the report is saved to ~/Desktop/validation/ and fixes are planned only after the user approves. Use when the user types /validate-pr, asks to validate/review a PR or branch, or as the validation step of team-workflow.
 argument-hint: "[PR number | branch | staged]"
 ---
 
@@ -26,8 +26,8 @@ In order: the approved team-workflow plan's acceptance criteria → PR title/des
 ## 3. Rules
 Invoke `project-rules`; keep the **Rules in effect** block.
 
-## 4. Run the validators in parallel (one message, three Agent calls)
-`requirements-validator`, `security-validator`, `quality-validator`, each with the same input:
+## 4. Run the validator (one Agent call: pr-validator)
+`pr-validator` with this input:
 - the diff command and range, the changed-files list (with status)
 - requirements R1..Rn
 - the rules block (incl. test/lint/typecheck commands)
@@ -35,13 +35,12 @@ Invoke `project-rules`; keep the **Rules in effect** block.
 - "Return your report in your standard format."
 
 ## 5. Merge
-- Collect all findings; dedupe ones that point at the same `path:line` and problem (keep the highest severity, list both categories).
-- Sort: blocker → major → minor → info; group by file within each severity.
-- Overall verdict = worst of the three: any blocker → `BLOCKED`; any major → `CHANGES REQUESTED`; else `PASS`.
-- If a validator failed or returned nothing usable, rerun it once; if it still fails, mark that area "not validated" (verdict cannot be `PASS`).
+- Collect the findings; sort: blocker → major → minor → info; group by file within each severity.
+- Overall verdict = the validator's overall verdict: any blocker → `BLOCKED`; any major → `CHANGES REQUESTED`; else `PASS`.
+- If the validator failed or returned nothing usable, rerun it once; if it still fails, the verdict is `BLOCKED` (not validated). Any area (requirements / security / quality) it reports as not checked → verdict cannot be `PASS`.
 
 ## 6. Show the summary in chat (concise)
-- Verdict, target, base, files changed, counts by severity per validator.
+- Verdict, target, base, files changed, counts by severity per area.
 - Every blocker and major in full (`severity · category · path:line · evidence · suggested fix`).
 - Requirements matrix summary (done/partial/missing, proven yes/no).
 - Minors/info: count only (full list goes in the report file).
@@ -63,6 +62,6 @@ After approval: create `~/Desktop/validation/` if needed, write the report with 
 ## Test results (commands, counts, CI, QA verdict)
 ## Findings (blocker → info; each: severity · category · path:line · evidence · why · suggested fix · ref)
 ## Not checked
-## Validator verdicts (requirements / security / quality)
+## Area verdicts (requirements / security / quality)
 ```
 Never post the report to GitHub unless the user explicitly asks, and then only after showing the exact text.

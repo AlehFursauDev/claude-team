@@ -26,7 +26,7 @@ Classify EVERY implementation step separately (a Complex task can have junior st
 | What | Who |
 |---|---|
 | Writing or changing tests | `qa` only (after the developer steps) |
-| Validation | `requirements-validator` + `security-validator` + `quality-validator`, in parallel, after QA PASS |
+| Validation | `pr-validator`, after QA PASS |
 | Implementing code | never the lead - always a developer agent per table B |
 | Changing team skills/agents | `skills-improver` only, via the `catch-up` skill, after approval |
 | Commit / push / PR actions | only the lead, only after the user's explicit approval of that specific action |
@@ -41,12 +41,12 @@ Classify EVERY implementation step separately (a Complex task can have junior st
 Show the matrix decision so the user can check it:
 - Task: `Tier: Standard <- "new endpoint following existing pattern" -> middle-researcher`
 - Each step: `Step 2 - add DTO validation (BE) -> middle-back-end <- M: "non-trivial logic"`
-- Then: `QA -> qa`, `Validation -> 3 validators`.
+- Then: `QA -> qa`, `Validation -> pr-validator`.
 
 ## Examples
 | Task / step | Decision |
 |---|---|
-| Fix a typo in the login page title | Trivial, no researcher; step -> `junior-front-end` (J) ; QA only if behaviour changed; validators |
+| Fix a typo in the login page title | Trivial, no researcher; step -> `junior-front-end` (J) ; QA only if behaviour changed; `pr-validator` |
 | New CRUD endpoint for "projects" following the "users" module | Standard -> `middle-researcher`; step -> `middle-back-end` (M: multi-file, feature-level) |
 | JWT refresh-token flow | Complex -> `senior-researcher` (security/auth); core steps -> `senior-back-end` / `senior-front-end` (S) |
 | Delete an unused component | step -> `middle-front-end` (M: deletes code) - never junior |
