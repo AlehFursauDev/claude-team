@@ -46,7 +46,7 @@ Guard hooks (`agent-hooks/`):
 Requirements: Claude Code, `python3`, `git`.
 
 ```bash
-git clone git@github.com:AlehFursauDev/claude-team.git
+git clone https://github.com/AlehFursauDev/claude-team.git
 cd claude-team
 bash install.sh
 ```
