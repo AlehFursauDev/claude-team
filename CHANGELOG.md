@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions: [Sem
 ## [Unreleased]
 ### Added
 - `CHANGELOG.md` with version history, and changelog checks in `tests/run.sh`.
+- `ui-qa` agent: read-only browser QA via Claude in Chrome with the `chrome-browser` skill; reads the project README to start the UI; runs after qa PASS when a plan step is FE (team-workflow step 6a, triage table C).
 
 ## [0.6.0] - 2026-12-26
 ### Changed

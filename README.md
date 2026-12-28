@@ -14,13 +14,14 @@ Changes and versions: see [CHANGELOG.md](CHANGELOG.md).
 | `middle-front-end` / `middle-back-end` | sonnet | Features inside the existing architecture | No tests |
 | `senior-front-end` / `senior-back-end` | opus | Architecture, hard bugs, upgrades, security, perf | No tests |
 | `qa` | sonnet | The only agent that writes tests; tests features, reports bugs | Test files only |
+| `ui-qa` | sonnet | Tests FE changes in your Chrome (Claude in Chrome + chrome-browser skill); starts the UI per the project README | Read-only |
 | `pr-validator` | opus | Requirements + tests, security, quality/lint in one pass | Read-only |
 | `skills-improver` | opus | Improves team skills/agents from your decisions (`/catch-up`) | Skills + agent bodies in this repo, only after approval |
 
 Guard hooks (`agent-hooks/`):
 - `junior-no-delete.py` - juniors cannot delete/overwrite files or remove code.
 - `test-file-guard.py` - developers cannot touch test files; QA can touch only test files.
-- `researcher-readonly.py` - researchers, validators and the skills-improver's Bash cannot change files, git state, packages or PRs.
+- `researcher-readonly.py` - researchers, validators, ui-qa and the skills-improver's Bash cannot change files, git state, packages or PRs.
 - `skills-improver-guard.py` - skills-improver edits only `skills/` and agent bodies in this repo; no frontmatter, guards or its own file.
 
 ## Skills
