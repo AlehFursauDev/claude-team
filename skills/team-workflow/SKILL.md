@@ -31,9 +31,10 @@ You orchestrate; the team agents do the work. Subagents cannot spawn subagents, 
 | `middle-front-end` / `middle-back-end` | complete features inside existing architecture |
 | `senior-front-end` / `senior-back-end` | architecture changes, hard bugs, upgrades, security, perf |
 | `qa` | the only agent that writes tests; tests features, reports bugs |
+| `ui-qa` | read-only browser QA of front-end changes in Chrome (Claude in Chrome), after qa PASS |
 | `pr-validator` | requirements + tests, security, quality/lint of the change (read-only) |
 | `skills-improver` | improves team skills/agents from the user's decisions - only via `catch-up`, after approval |
-Developers never write tests; QA never changes application code; researchers and validators never change anything.
+Developers never write tests; QA never changes application code; researchers, validators and ui-qa never change anything.
 
 ## 1. Rules
 Invoke the `project-rules` skill. Keep its **Rules in effect** block; paste it into every subagent prompt.
@@ -65,16 +66,19 @@ Route each step to exactly the agent the approved plan gives it from the complex
 ## 6. QA
 Run `qa` with: the APPROVED PLAN (acceptance criteria + Edge cases table), the research test plan, every developer's "For QA" section and changed files, and the rules block. Expect PASS / FAIL / BLOCKED.
 
-## 6b. Validate (after QA PASS)
+## 6a. UI QA (only when a plan step is FE)
+If any approved plan step is front-end (FE), run `ui-qa` after QA PASS with: the APPROVED PLAN (acceptance criteria + Edge cases table), the QA report, changed files, and the app URL if already running (otherwise ui-qa starts the UI per the project README). Expect PASS / FAIL / BLOCKED. FAIL -> step 7 feedback loop, same as QA FAIL. BLOCKED -> tell the user what is missing (e.g. Chrome extension not connected, README steps need installs). Back-end-only plans skip this step.
+
+## 6b. Validate (after QA and UI QA PASS)
 Follow the `validate-pr` skill steps 1-6 for the current branch/changes, with requirements = the approved plan's acceptance criteria, the full APPROVED PLAN and the QA report attached (validators flag anything outside it). Saving the report is already an approved plan step - save it (validate-pr step 7 path/format) without asking again.
 - `PASS`: go to step 8; list minors/info in the final summary.
 - `CHANGES REQUESTED` / `BLOCKED`: go to step 7 with the blocker/major findings as evidence.
 
 ## 7. Feedback loop
-On QA FAIL, validation blockers/majors, a blocked developer, or a failed check:
+On QA or UI QA FAIL, validation blockers/majors, a blocked developer, or a failed check:
 1. Stop developer and QA work. Send the evidence (QA bug report / developer report / error output) plus the previous brief and the current APPROVED PLAN (as baseline - propose a delta) to the same researcher as a feedback run; it must not repeat a rejected approach.
 2. Re-enter plan mode and present the updated plan (what failed, new approach, new/changed steps) via ExitPlanMode. Wait for approval - a fix outside the approved steps is a new plan.
-3. Only after approval: developer fixes -> QA re-runs -> validators re-run (6b).
+3. Only after approval: developer fixes -> QA re-runs -> UI QA re-runs (if FE) -> validators re-run (6b).
 Re-classify fix steps with the matrix; escalation only per table D (one level up after an escalation, a block, or two failures of the same step; never down).
 Max 3 cycles. Then stop and report to the user: what was tried, current state, the blocking issue, options.
 
@@ -89,7 +93,7 @@ If the user types `/research <prompt>`, follow the `research` skill (prompt chec
 
 ## 8. Finish
 - Run the project's lint, typecheck and tests yourself (commands from the rules block); fix-forward through the team if anything fails.
-- Final summary to the user: result first, then tier and agents used, files changed (`path:line`), QA verdict and test results, validation verdict + report path (+ open minors), deletions, what could not be verified, follow-ups.
+- Final summary to the user: result first, then tier and agents used, files changed (`path:line`), QA verdict and test results, UI QA verdict (or skipped: no FE step), validation verdict + report path (+ open minors), deletions, what could not be verified, follow-ups.
 - Never commit, push, or open/merge/comment on a PR unless the user explicitly approves that specific action (show files, message, branch, remote first) - lead rule 4.
 
 ## Token economy

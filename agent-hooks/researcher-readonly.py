@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for read-only agents (researchers, validators).
+"""PreToolUse guard for read-only agents (researchers, validators, ui-qa).
 
-Usage: researcher-readonly.py [researcher|validator|improver]   (default: researcher)
+Usage: researcher-readonly.py [researcher|validator|improver|ui-qa]   (default: researcher)
   researcher, validator: no code or file changes at all; Bash stays available for read-only commands.
+  ui-qa: same rules as researcher (no code/file changes; Bash read-only); MCP browser tools pass.
   improver: accepted only to pick the block message (the skills-improver has no Bash; its
             Edit/Write calls are guarded by skills-improver-guard.py, not by this hook).
 
@@ -103,6 +104,8 @@ FOOTERS = {
                    "in your report (implementation brief) for a developer agent."),
     "validator": (" Validators are read-only: no code, file, git or PR changes. Report the issue "
                   "with a suggested fix in your findings; developers fix it after the user approves."),
+    "ui-qa": (" ui-qa is read-only: no code, test, file or git changes. Report the bug with "
+              "steps and evidence to the lead instead of changing anything."),
     "improver": (" skills-improver: Bash is read-only; edits go through Edit/Write in APPLY mode only, "
                  "for the approved text."),
 }

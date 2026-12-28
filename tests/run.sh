@@ -431,6 +431,56 @@ check "team-workflow Research section mentions research skill" 0 "$(awk '/^## Re
 check "guard blocks edit in research Approval gate" 2 "$(edit_json Edit "$RS" "Research is read-only." "Research is writable." | gi)"
 check "guard allows edit in research Prompt check body" 0 "$(edit_json Edit "$RS" "Clear = goal, context" "Clear = goal and context" | gi)"
 
+# ---------- ui-qa agent ----------
+for tool in Write Edit; do
+  check "ui-qa $tool blocked" 2 "$(echo "{\"tool_name\":\"$tool\",\"tool_input\":{}}" | run "$R" ui-qa)"
+  msg_u=$(echo "{\"tool_name\":\"$tool\",\"tool_input\":{}}" | python3 "$R" ui-qa 2>&1 >/dev/null)
+  check "ui-qa $tool message" 0 "$(echo "$msg_u" | grep -q 'ui-qa is read-only'; echo $?)"
+done
+for c in "git commit -m x" "npm install foo"; do
+  check "ui-qa block: $c" 2 "$(bash_json "$c" | run "$R" ui-qa)"
+done
+for c in "npm start" "npm run dev" "ls"; do
+  check "ui-qa allow: $c" 0 "$(bash_json "$c" | run "$R" ui-qa)"
+done
+check "ui-qa allows chrome navigate" 0 "$(echo '{"tool_name":"mcp__claude-in-chrome__navigate","tool_input":{"url":"http://localhost:4200"}}' | run "$R" ui-qa)"
+msg_x=$(echo '{"tool_name":"Write","tool_input":{}}' | python3 "$R" no-such-role 2>&1 >/dev/null)
+check "unknown role falls back to researcher footer" 0 "$(echo "$msg_x" | grep -q 'Researchers are read-only'; echo $?)"
+UQ="$ROOT/agents/ui-qa.md"
+check "ui-qa model sonnet" 0 "$(grep -qx 'model: sonnet' "$UQ"; echo $?)"
+check "ui-qa skills line has chrome-browser" 0 "$(grep -E '^skills:' "$UQ" | grep -qF 'chrome-browser'; echo $?)"
+check "ui-qa hook command passes role" 0 "$(grep -qF 'researcher-readonly.py" ui-qa' "$UQ"; echo $?)"
+check "ui-qa disallowedTools has Write" 0 "$(grep -E '^disallowedTools:' "$UQ" | grep -qw Write; echo $?)"
+check "ui-qa disallowedTools has Edit" 0 "$(grep -E '^disallowedTools:' "$UQ" | grep -qw Edit; echo $?)"
+check "ui-qa has How to run the UI" 0 "$(has agents/ui-qa.md '## How to run the UI')"
+check "ui-qa mentions README.md" 0 "$(has agents/ui-qa.md 'README.md')"
+TWS="$ROOT/skills/team-workflow/SKILL.md"
+check "team-workflow 6a between 6 and 6b" 0 "$(awk '/^## 6\. QA/{a=NR} /^## 6a\. UI QA/{b=NR} /^## 6b\./{c=NR} END{print (a&&b&&c&&a<b&&b<c)?0:1}' "$TWS")"
+check "triage mentions ui-qa" 0 "$(has skills/team-workflow/references/triage.md 'ui-qa')"
+# ui-qa: frontmatter and body structure
+for t in Skill ToolSearch 'mcp__claude-in-chrome__*'; do
+  check "ui-qa tools has $t" 0 "$(grep -E '^tools:' "$UQ" | grep -qF -- "$t"; echo $?)"
+done
+for t in Write Edit MultiEdit NotebookEdit; do
+  check "ui-qa disallowedTools has $t (all)" 0 "$(grep -E '^disallowedTools:' "$UQ" | grep -qw "$t"; echo $?)"
+done
+check "ui-qa skills line exact" 0 "$(grep -qx 'skills: anthropic-skills:chrome-browser' "$UQ"; echo $?)"
+check "ui-qa has Approved plan section" 0 "$(grep -qx '## Approved plan (mandatory)' "$UQ"; echo $?)"
+check "ui-qa has Scope section" 0 "$(grep -qx '## Scope' "$UQ"; echo $?)"
+for w in 375 768 1280; do
+  check "ui-qa Scope mentions $w" 0 "$(awk '/^## Scope/{f=1;next} /^## /{f=0} f' "$UQ" | grep -qF "$w"; echo $?)"
+done
+check "ui-qa Rules mentions Chrome not connected" 0 "$(awk '/^## Rules/{f=1;next} /^## /{f=0} f' "$UQ" | grep -qF 'Claude in Chrome not connected'; echo $?)"
+check "ui-qa Report back has PASS / FAIL / BLOCKED" 0 "$(awk '/^## Report back/{f=1;next} /^## /{f=0} f' "$UQ" | grep -qF 'PASS / FAIL / BLOCKED'; echo $?)"
+# ui-qa: docs and team-workflow wiring
+check "README ui-qa table row" 0 "$(has README.md '| `ui-qa` | sonnet |')"
+check "README guard line mentions ui-qa" 0 "$(grep -F 'researcher-readonly.py' "$ROOT/README.md" | grep -qF 'ui-qa'; echo $?)"
+check "CHANGELOG mentions ui-qa" 0 "$(has CHANGELOG.md 'ui-qa')"
+check "team-workflow roles row for ui-qa" 0 "$(grep -qE '^\| `ui-qa` \|' "$TWS"; echo $?)"
+check "team-workflow mentions QA or UI QA FAIL" 0 "$(has skills/team-workflow/SKILL.md 'QA or UI QA FAIL')"
+check "team-workflow summary has UI QA verdict" 0 "$(has skills/team-workflow/SKILL.md 'UI QA verdict')"
+check "triage section E has UI QA -> ui-qa" 0 "$(awk '/^## E\./{f=1;next} /^## /{f=0} f' "$ROOT/skills/team-workflow/references/triage.md" | grep -qF 'UI QA -> ui-qa'; echo $?)"
+
 # CHANGELOG / versioning
 CL="$ROOT/CHANGELOG.md"
 check "CHANGELOG.md exists" 0 "$([ -f "$CL" ]; echo $?)"

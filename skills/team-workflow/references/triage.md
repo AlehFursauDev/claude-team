@@ -26,7 +26,8 @@ Classify EVERY implementation step separately (a Complex task can have junior st
 | What | Who |
 |---|---|
 | Writing or changing tests | `qa` only (after the developer steps) |
-| Validation | `pr-validator`, after QA PASS |
+| UI check in the browser | `ui-qa`, after qa PASS, only when a step is FE (read-only) |
+| Validation | `pr-validator`, after QA (and UI QA) PASS |
 | Implementing code | never the lead - always a developer agent per table B |
 | Changing team skills/agents | `skills-improver` only, via the `catch-up` skill, after approval |
 | Commit / push / PR actions | only the lead, only after the user's explicit approval of that specific action |
@@ -41,7 +42,7 @@ Classify EVERY implementation step separately (a Complex task can have junior st
 Show the matrix decision so the user can check it:
 - Task: `Tier: Standard <- "new endpoint following existing pattern" -> middle-researcher`
 - Each step: `Step 2 - add DTO validation (BE) -> middle-back-end <- M: "non-trivial logic"`
-- Then: `QA -> qa`, `Validation -> pr-validator`.
+- Then: `QA -> qa`, `UI QA -> ui-qa` (if any FE step), `Validation -> pr-validator`.
 
 ## Examples
 | Task / step | Decision |
